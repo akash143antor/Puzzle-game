@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Water Sort Puzzle</title>
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Water Sort">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    
+    <style>
+        * {
+            -webkit-tap-highlight-color: rgba(0,0,0,0);
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: 
+                radial-gradient(circle at 15% 85%, rgba(255, 0, 150, 0.4) 0%, transparent 40%),
+                radial-gradient(circle at 85% 15%, rgba(0, 255, 255, 0.4) 0%, transparent 40%),
+                radial-gradient(circle at 50% 50%, rgba(255, 255, 0, 0.2) 0%, transparent 60%),
+                linear-gradient(45deg, #ff006e, #8338ec, #3a86ff, #06ffa5, #ffbe0b, #fb5607);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            color: white;
+            text-align: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            25% { background-position: 100% 50%; }
+            50% { background-position: 100% 100%; }
+            75% { background-position: 0% 100%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        header {
+            padding: 15px 10px;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+        }
+
+        header h1 {
+            font-size: 8vw;
+            margin: 5px 0;
+            background: linear-gradient(45deg, #ff006e, #8338ec, #3a86ff, #06ffa5, #ffbe0b);
+            background-size: 400% 400%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: textGradient 8s ease infinite;
+        }
+
+        @keyframes textGradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 10px 0;
+            flex-wrap: wrap;
+        }
+
+        .game-info p {
+            margin: 0;
+            font-size: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 6px 10px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            margin: 10px 0;
+            flex-wrap: wrap;
+        }
+
+        .controls button, select {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 12px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            transition: all 0.3s ease;
+        }
+
+        .controls button:active {
+            transform: scale(0.95);
+        }
+
+        .board {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            padding: 15px 5px;
+            min-height: 60vh;
+        }
+
+        .tube {
+            width: 18vw;
+            max-width: 70px;
+            height: 35vh;
+            max-height: 200px;
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column-reverse;
+            overflow: hidden;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            font-size: 8vw;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .tube:active {
+            transform: scale(0.95);
+        }
+
+        .segment {
+            flex: 1;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .segment:not(:empty) {
+            background: rgba(255, 255, 255, 0.2);
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+        }
+
+        .selected {
+            outline: 3px solid #ffeb3b;
+            transform: translateY(-5px);
+        }
+
+        .solved {
+            border-color: #00ff88 !important;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.4);
+        }
+
+        .solved::after {
+            content: '✓';
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #00ff88;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+            padding: 20px;
+            text-align: center;
+            z-index: 1000;
+        }
+
+        .overlay button {
+            margin-top: 20px;
+            padding: 12px 24px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            color: white;
+        }
+
+        .footer {
+            position: fixed;
+            bottom: 5px;
+            right: 10px;
+            font-size: 10px;
+            opacity: 0.7;
+            background: rgba(0,0,0,0.3);
+            padding: 3px 8px;
+            border-radius: 8px;
+        }
+
+        @media (max-width: 480px) {
+            header h1 { font-size: 10vw; }
+            .tube { width: 20vw; max-width: 60px; font-size: 9vw; }
+            .controls button, select { padding: 6px 8px; font-size: 11px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Water Sort Puzzle</h1>
+        <div class="game-info">
+            <p id="level">Level 1 / 5000</p>
+            <p id="moves">Moves: 0</p>
+            <p id="progress">Progress: 0/0</p>
+        </div>
+        <div class="controls">
+            <button id="musicBtn">🔊 Music</button>
+            <button id="undoBtn">↶ Undo</button>
+            <button id="restartBtn">🔄 Restart</button>
+            <button id="hintBtn">💡 Hint</button>
+            <select id="difficulty">
+                <option value="easy">🟢 Easy</option>
+                <option value="normal" selected>🟡 Normal</option>
+                <option value="hard">🔴 Hard</option>
+            </select>
+        </div>
+    </header>
+
+    <main>
+        <div id="board" class="board"></div>
+    </main>
+
+    <div class="footer">Developed by Akash</div>
+
+    <div id="overlay" class="overlay">
+        <div>🎉 Level Complete! 🎉</div>
+        <button id="nextBtn">🚀 Next Level</button>
+    </div>
+
+    <script>
+        // Game variables
+        const CAPACITY = 4;
+        const EMOJIS = ["😍","🥶","🐵","😎","👻","🤡","🐱","🦄","🍎","🍋","🌸","🔥"];
+        let state = [];
+        let selected = null;
+        let currentLevel = 1;
+        let moves = 0;
+        let gameHistory = [];
+        let startTime;
+        let difficulty = 'normal';
+        let audioContext, musicGain, isMusicPlaying = false;
+
+        // DOM elements
+        let board, levelEl, movesEl, progressEl, overlay, nextBtn, musicBtn;
+
+        // Initialize game
+        function init() {
+            board = document.getElementById('board');
+            levelEl = document.getElementById('level');
+            movesEl = document.getElementById('moves');
+            progressEl = document.getElementById('progress');
+            overlay = document.getElementById('overlay');
+            nextBtn = document.getElementById('nextBtn');
+            musicBtn = document.getElementById('musicBtn');
+
+            // Event listeners
+            musicBtn.addEventListener('click', toggleMusic);
+            document.getElementById('undoBtn').addEventListener('click', undoMove);
+            document.getElementById('restartBtn').addEventListener('click', () => {
+                if (confirm('Restart level?')) generateLevel();
+            });
+            document.getElementById('hintBtn').addEventListener('click', showHint);
+            document.getElementById('difficulty').addEventListener('change', (e) => {
+                difficulty = e.target.value;
+                if (confirm('Restart with new difficulty?')) generateLevel();
+            });
+            nextBtn.addEventListener('click', nextLevel);
+
+            // Mobile features
+            document.addEventListener('contextmenu', e => e.preventDefault());
+            if (navigator.vibrate) {
+                const originalSelectTube = selectTube;
+                window.selectTube = function(i) {
+                    navigator.vibrate(50);
+                    originalSelectTube(i);
+                };
+            }
+
+            loadProgress();
+            generateLevel();
+        }
+
+        // Audio functions
+        function initAudio() {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioContext = new AudioContext();
+                musicGain = audioContext.createGain();
+                musicGain.connect(audioContext.destination);
+                musicGain.gain.value = 0.1;
+            } catch (e) {
+                console.log('Audio not supported');
+            }
+        }
+
+        function toggleMusic() {
+            if (!audioContext) initAudio();
+            
+            if (audioContext && audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+            
+            if (isMusicPlaying) {
+                isMusicPlaying = false;
+                musicBtn.textContent = "🔇 Music";
+                musicBtn.style.background = 'rgba(255,100,100,0.8)';
+            } else {
+                isMusicPlaying = true;
+                musicBtn.textContent = "🔊 Music";
+                musicBtn.style.background = 'rgba(100,255,100,0.8)';
+                playMusic();
+            }
+        }
+
+        function playMusic() {
+            if (!isMusicPlaying || !audioContext) return;
+            
+            try {
+                const notes = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
+                const startTime = audioContext.currentTime;
+                
+                notes.forEach((freq, i) => {
+                    const osc = audioContext.createOscillator();
+                    const gain = audioContext.createGain();
+                    
+                    osc.connect(gain);
+                    gain.connect(musicGain);
+                    
+                    osc.frequency.setValueAtTime(freq, startTime + i * 0.5);
+                    osc.type = 'sine';
+                    
+                    gain.gain.setValueAtTime(0, startTime + i * 0.5);
+                    gain.gain.linearRampToValueAtTime(0.1, startTime + i * 0.5 + 0.1);
+                    gain.gain.linearRampToValueAtTime(0, startTime + i * 0.5 + 0.4);
+                    
+                    osc.start(startTime + i * 0.5);
+                    osc.stop(startTime + i * 0.5 + 0.5);
+                });
+                
+                setTimeout(() => {
+                    if (isMusicPlaying) playMusic();
+                }, 4500);
+            } catch (e) {
+                console.log('Music failed');
+            }
+        }
+
+        // Game functions
+        function loadProgress() {
+            try {
+                const saved = localStorage.getItem('waterSortProgress');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    currentLevel = data.currentLevel || 1;
+                }
+            } catch (e) {
+                console.log('Could not load progress');
+            }
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem('waterSortProgress', JSON.stringify({currentLevel}));
+            } catch (e) {
+                console.log('Could not save progress');
+            }
+        }
+
+        function generateLevel() {
+            let colors = Math.min(EMOJIS.length, Math.max(2, Math.floor(2 + currentLevel/5)));
+            let tubes = Math.min(14, colors + 2 + Math.floor(currentLevel/8));
+
+            let arr = [];
+            EMOJIS.slice(0, colors).forEach(c => {
+                for(let i=0; i<CAPACITY; i++) arr.push(c);
+            });
+            
+            for(let s = 0; s < 3; s++) {
+                arr.sort(()=>Math.random()-0.5);
+            }
+
+            state = [];
+            for(let t=0; t<tubes; t++) state.push([]);
+            arr.forEach((c,i)=> state[i % colors].push(c));
+
+            moves = 0;
+            gameHistory = [];
+            selected = null;
+            startTime = Date.now();
+            
+            render();
+            updateUI();
+        }
+
+        function updateUI() {
+            levelEl.textContent = `Level ${currentLevel} / 5000`;
+            movesEl.textContent = `Moves: ${moves}`;
+            
+            let solved = 0;
+            state.forEach(tube => {
+                const isEmpty = tube.length === 0;
+                const isFull = tube.length === CAPACITY;
+                const matching = tube.length > 0 && tube.every(seg => seg === tube[0]);
+                if (isEmpty || (isFull && matching)) solved++;
+            });
+            progressEl.textContent = `Progress: ${solved}/${state.length}`;
+        }
+
+        function render() {
+            board.innerHTML = '';
+            state.forEach((tube,idx)=>{
+                const t = document.createElement('div');
+                t.className = 'tube';
+                if(selected===idx) t.classList.add('selected');
+                
+                const isEmpty = tube.length === 0;
+                const isFull = tube.length === CAPACITY;
+                const matching = tube.length > 0 && tube.every(seg => seg === tube[0]);
+                const isSolved = isEmpty || (isFull && matching);
+                
+                if(isSolved) t.classList.add('solved');
+                
+                for(let i=0;i<CAPACITY;i++){
+                    const seg = document.createElement('div');
+                    seg.className='segment';
+                    if(tube[i]) seg.textContent = tube[i];
+                    t.appendChild(seg);
+                }
+                t.addEventListener('click', ()=>selectTube(idx));
+                board.appendChild(t);
+            });
+            updateUI();
+            checkWin();
+        }
+
+        function canPour(from,to) {
+            if(state[from].length===0 || state[to].length>=CAPACITY) return false;
+            if(state[to].length===0) return true;
+            return state[to][state[to].length-1]===state[from][state[from].length-1];
+        }
+
+        function selectTube(i) {
+            if(selected===null){ selected=i; render(); return; }
+            if(selected===i){ selected=null; render(); return; }
+            if(canPour(selected,i)) {
+                gameHistory.push(state.map(tube => [...tube]));
+                if(gameHistory.length > 10) gameHistory.shift();
+                state[i].push(state[selected].pop());
+                moves++;
+            }
+            selected=null; 
+            render();
+        }
+
+        function checkWin() {
+            const allSolved = state.every(tube => {
+                if (tube.length === 0) return true;
+                if (tube.length === CAPACITY && tube.every(seg => seg === tube[0])) return true;
+                return false;
+            });
+            
+            if(allSolved) {
+                setTimeout(() => {
+                    overlay.style.display = 'flex';
+                }, 500);
+            }
+        }
+
+        function nextLevel() {
+            overlay.style.display = 'none';
+            currentLevel++;
+            saveProgress();
+            generateLevel();
+        }
+
+        function undoMove() {
+            if (gameHistory.length > 0) {
+                state = gameHistory.pop();
+                moves = Math.max(0, moves - 1);
+                selected = null;
+                render();
+            }
+        }
+
+        function showHint() {
+            for (let from = 0; from < state.length; from++) {
+                for (let to = 0; to < state.length; to++) {
+                    if (from !== to && canPour(from, to)) {
+                        const tubes = document.querySelectorAll('.tube');
+                        tubes[from].style.border = '3px solid #00ff00';
+                        tubes[to].style.border = '3px solid #ffff00';
+                        setTimeout(() => {
+                            tubes[from].style.border = '';
+                            tubes[to].style.border = '';
+                        }, 2000);
+                        return;
+                    }
+                }
+            }
+            alert('💡 No obvious moves available!');
+        }
+
+        // PWA Service Worker Registration
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(registration => console.log('SW registered'))
+                    .catch(error => console.log('SW registration failed'));
+            });
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', init);
+
+        // Also initialize for Cordova
+        document.addEventListener('deviceready', init, false);
+    </script>
+</body>
+</html>

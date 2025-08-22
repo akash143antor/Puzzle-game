@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PWA Icon Generator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        canvas {
+            border: 2px solid #ddd;
+            margin: 10px;
+            border-radius: 10px;
+        }
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            margin: 10px;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            background: #4CAF50;
+            color: white;
+        }
+        button:hover { background: #45a049; }
+        .section {
+            margin: 30px 0;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <h1>🎮 PWA Icon Generator</h1>
+    <p>Generate icons for PWA to APK conversion</p>
+    
+    <div class="section">
+        <h2>192x192 Icon</h2>
+        <canvas id="icon192" width="192" height="192"></canvas>
+        <br>
+        <button onclick="download192()">📥 Download icon-192.png</button>
+    </div>
+    
+    <div class="section">
+        <h2>512x512 Icon</h2>
+        <canvas id="icon512" width="256" height="256"></canvas>
+        <br>
+        <button onclick="download512()">📥 Download icon-512.png</button>
+        <p><small>Preview scaled down - actual download is 512x512</small></p>
+    </div>
+    
+    <button onclick="generateAll()" style="background: #2196F3;">🚀 Generate All Icons</button>
+
+    <script>
+        function createIcon(canvas, size) {
+            const ctx = canvas.getContext('2d');
+            const scale = canvas.width / size;
+            
+            // Background gradient
+            const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+            gradient.addColorStop(0, '#667eea');
+            gradient.addColorStop(0.3, '#764ba2');
+            gradient.addColorStop(0.6, '#f093fb');
+            gradient.addColorStop(1, '#f5576c');
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Add pattern
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+            for (let i = 0; i < 10; i++) {
+                ctx.beginPath();
+                ctx.arc(
+                    Math.random() * canvas.width, 
+                    Math.random() * canvas.height, 
+                    Math.random() * 20 * scale + 5 * scale, 
+                    0, Math.PI * 2
+                );
+                ctx.fill();
+            }
+            
+            // Draw tubes
+            const tubeWidth = 40 * scale;
+            const tubeHeight = 80 * scale;
+            const spacing = 50 * scale;
+            const startX = (canvas.width - (3 * tubeWidth + 2 * spacing)) / 2;
+            const startY = canvas.height * 0.3;
+            
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 3 * scale;
+            
+            for (let i = 0; i < 3; i++) {
+                const x = startX + i * (tubeWidth + spacing);
+                
+                // Tube
+                ctx.fillRect(x, startY, tubeWidth, tubeHeight);
+                ctx.strokeRect(x, startY, tubeWidth, tubeHeight);
+                
+                // Emojis
+                ctx.font = `${16 * scale}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#333';
+                
+                const emojis = ['😍', '🥶', '🐵'];
+                for (let j = 0; j < 2; j++) {
+                    ctx.fillText(
+                        emojis[i], 
+                        x + tubeWidth/2, 
+                        startY + tubeHeight - 10*scale - j * 20*scale
+                    );
+                }
+            }
+            
+            // Title
+            ctx.fillStyle = 'white';
+            ctx.font = `bold ${24 * scale}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+            ctx.lineWidth = 2 * scale;
+            ctx.strokeText('Water Sort', canvas.width/2, canvas.height * 0.15);
+            ctx.fillText('Water Sort', canvas.width/2, canvas.height * 0.15);
+        }
+
+        function generate192() {
+            const canvas = document.getElementById('icon192');
+            createIcon(canvas, 192);
+        }
+
+        function generate512() {
+            const canvas = document.getElementById('icon512');
+            createIcon(canvas, 512);
+        }
+
+        function download192() {
+            // Create full-size canvas
+            const fullCanvas = document.createElement('canvas');
+            fullCanvas.width = 192;
+            fullCanvas.height = 192;
+            createIcon(fullCanvas, 192);
+            
+            const link = document.createElement('a');
+            link.download = 'icon-192.png';
+            link.href = fullCanvas.toDataURL('image/png');
+            link.click();
+        }
+
+        function download512() {
+            // Create full-size canvas
+            const fullCanvas = document.createElement('canvas');
+            fullCanvas.width = 512;
+            fullCanvas.height = 512;
+            createIcon(fullCanvas, 512);
+            
+            const link = document.createElement('a');
+            link.download = 'icon-512.png';
+            link.href = fullCanvas.toDataURL('image/png');
+            link.click();
+        }
+
+        function generateAll() {
+            generate192();
+            generate512();
+            setTimeout(() => {
+                alert('✅ Icons generated! Now download them using the buttons.');
+            }, 500);
+        }
+
+        // Generate on load
+        window.onload = generateAll;
+    </script>
+</body>
+</html>
